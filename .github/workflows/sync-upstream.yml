@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Fast-forward main to the parent commit
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
         run: |
           set -euo pipefail
           parent=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.parent.full_name')
