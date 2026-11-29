@@ -14,11 +14,22 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'Jiansen/Mika' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Jiansen/Mika' && github.ref == 'refs/heads/codex/fork-sync'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Merge the parent repository's main branch
+      - name: Fast-forward main to the parent commit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch=main
+        run: |
+          set -euo pipefail
+          parent=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.parent.full_name')
+          target=$(gh api "repos/$parent/git/ref/heads/main" --jq '.object.sha')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$current" == "$target" ]]; then
+            echo "main matches $parent at $target."
+            exit 0
+          fi
+          echo "Fast-forwarding main from $current to $target."
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" \
+            -f sha="$target" -F force=false --jq '.object.sha'
